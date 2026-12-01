@@ -9,7 +9,11 @@
 #include <avr/interrupt.h>
 #include <util/delay.h>
 
-typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PODDANIE } Stan;
+typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PODDANIE, KONIEC_CZASU } Stan;
+
+static Gracze wyznaczZwyciezce() {
+  return (czasAktywny() == GRACZ_1) ? GRACZ_2 : GRACZ_1;
+}
 
 static void pokazStan(Stan stan) {
   diodyZgasWszystkie();
@@ -35,20 +39,49 @@ static void pokazStan(Stan stan) {
   case PODDANIE:
     diodaUstaw(DIODA_PODDANIE, true);
     break;
+
+  case KONIEC_CZASU:
+    diodaUstaw(DIODA_PODDANIE, true);
+    diodaUstaw((czasAktywny() == GRACZ_1) ? DIODA_GRACZ_1 : DIODA_GRACZ_2, true);
+    break;
   }
 }
 
-static void pokazPoddanie(void) {
-  pokazStan(PODDANIE);
-
+static void sygnalPoddanie(void) {
   buzzlerWlacz(800);
   _delay_ms(1000);
   buzzlerWylacz();
   przyciskiPobierzZdarzenia();
 }
 
-int main(void) {
+static void sygnalKoniecCzasu(void) {
+  for (uint8_t i = 0; i < 3; i++) {
+    buzzlerWlacz(500);
+    _delay_ms(250);
+    buzzlerWylacz();
+    _delay_ms(150);
+  }
+  przyciskiPobierzZdarzenia();
+}
 
+static void obsluzPoddanie(Stan *stanAktualny) {
+  czasAktualizuj();
+  zegarPauza();
+  *stanAktualny = PODDANIE;
+  pokazStan(*stanAktualny);
+  sygnalPoddanie();
+  wyznaczZwyciezce();
+}
+
+static void obsluzKoniecCzasu(Stan *stanAktualny) {
+  zegarPauza();
+  *stanAktualny = KONIEC_CZASU;
+  pokazStan(*stanAktualny);
+  sygnalKoniecCzasu();
+  wyznaczZwyciezce();
+}
+
+int main(void) {
   diodyInit();
   przyciskiInit();
   buzzlerInit();
@@ -65,12 +98,7 @@ int main(void) {
       czasAktualizuj();
 
       if (czasKoniec()) {
-        zegarPauza();
-        buzzlerWlacz(500);
-        _delay_ms(400);
-        buzzlerWylacz();
-        stanAktualny = USTAWIANIE;
-        pokazStan(USTAWIANIE);
+        obsluzKoniecCzasu(&stanAktualny);
         zdarzenia = 0;
       }
     }
@@ -112,33 +140,33 @@ int main(void) {
           zegarWznow();
           czasStart();
           stanAktualny = RUCH_GR_1;
+        } else if (zdarzenia & ZDARZENIE_PODDANIE) {
+          stanAktualny = USTAWIANIE;
         }
         break;
       case RUCH_GR_1:
-        if (zdarzenia & ZDARZENIE_GRACZ_1) {
+        if (zdarzenia & ZDARZENIE_PODDANIE) {
+          obsluzPoddanie(&stanAktualny);
+        } else if (zdarzenia & ZDARZENIE_GRACZ_1) {
           stanAktualny = RUCH_GR_2;
           czasPrzelacz(GRACZ_2);
-        }
-        if (zdarzenia & ZDARZENIE_PODDANIE) {
-          zegarPauza();
-          pokazPoddanie();
-          stanAktualny = USTAWIANIE;
         }
         break;
 
       case RUCH_GR_2:
-        if (zdarzenia & ZDARZENIE_GRACZ_2) {
+        if (zdarzenia & ZDARZENIE_PODDANIE) {
+          obsluzPoddanie(&stanAktualny);
+        } else if (zdarzenia & ZDARZENIE_GRACZ_2) {
           stanAktualny = RUCH_GR_1;
           czasPrzelacz(GRACZ_1);
-        }
-        if (zdarzenia & ZDARZENIE_PODDANIE) {
-          zegarPauza();
-          pokazPoddanie();
-          stanAktualny = USTAWIANIE;
         }
         break;
 
       case PODDANIE:
+      case KONIEC_CZASU:
+        if (zdarzenia & ZDARZENIE_START) {
+          stanAktualny = USTAWIANIE;
+        }
         break;
       }
 
