@@ -12,31 +12,28 @@
 typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PODDANIE } Stan;
 
 static void pokazStan(Stan stan) {
-  CLR_BIT(LED1_PORT, LED1_PIN);
-  CLR_BIT(LED2_PORT, LED2_PIN);
-  CLR_BIT(LED3_PORT, LED3_PIN);
-  CLR_BIT(LED4_PORT, LED4_PIN);
+  diodyZgasWszystkie();
 
   switch (stan) {
   case USTAWIANIE:
-    SET_BIT(LED4_PORT, LED4_PIN);
-    SET_BIT(LED3_PORT, LED3_PIN);
-
+    diodaUstaw(DIODA_PODDANIE, true);
+    diodaUstaw(DIODA_START_PAUZA, true);
     break;
+
   case STOP:
-    SET_BIT(LED3_PORT, LED3_PIN);
+    diodaUstaw(DIODA_START_PAUZA, true);
     break;
 
   case RUCH_GR_1:
-    SET_BIT(LED1_PORT, LED1_PIN);
+    diodaUstaw(DIODA_GRACZ_1, true);
     break;
 
   case RUCH_GR_2:
-    SET_BIT(LED2_PORT, LED2_PIN);
+    diodaUstaw(DIODA_GRACZ_2, true);
     break;
 
   case PODDANIE:
-    SET_BIT(LED4_PORT, LED4_PIN);
+    diodaUstaw(DIODA_PODDANIE, true);
     break;
   }
 }
@@ -55,8 +52,8 @@ int main(void) {
   diodyInit();
   przyciskiInit();
   buzzlerInit();
-  sei();
   zegarInit();
+  sei();
 
   Stan stanAktualny = USTAWIANIE;
 
@@ -68,11 +65,13 @@ int main(void) {
       czasAktualizuj();
 
       if (czasKoniec()) {
+        zegarPauza();
         buzzlerWlacz(500);
         _delay_ms(400);
         buzzlerWylacz();
         stanAktualny = USTAWIANIE;
         pokazStan(USTAWIANIE);
+        zdarzenia = 0;
       }
     }
 
@@ -107,10 +106,10 @@ int main(void) {
         if (zdarzenia & ZDARZENIE_START) {
           stanAktualny = STOP;
         }
-        pokazStan(USTAWIANIE);
         break;
       case STOP:
         if (zdarzenia & ZDARZENIE_START) {
+          zegarWznow();
           czasStart();
           stanAktualny = RUCH_GR_1;
         }
@@ -121,6 +120,7 @@ int main(void) {
           czasPrzelacz(GRACZ_2);
         }
         if (zdarzenia & ZDARZENIE_PODDANIE) {
+          zegarPauza();
           pokazPoddanie();
           stanAktualny = USTAWIANIE;
         }
@@ -132,6 +132,7 @@ int main(void) {
           czasPrzelacz(GRACZ_1);
         }
         if (zdarzenia & ZDARZENIE_PODDANIE) {
+          zegarPauza();
           pokazPoddanie();
           stanAktualny = USTAWIANIE;
         }
