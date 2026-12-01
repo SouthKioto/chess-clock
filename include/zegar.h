@@ -6,6 +6,7 @@ void zegarInit();
 
 void zegarPauza();
 void zegarWznow();
+char zegarCzyPauza();
 
 int32_t zegarMs();
 
