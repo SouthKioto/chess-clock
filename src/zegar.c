@@ -5,7 +5,7 @@
 #include <util/atomic.h>
 #include <util/delay.h>
 
-static volatile char czas_pauza = 0;
+static volatile char czas_pauza = 1;
 static volatile int32_t czas_teraz = 0;
 
 void zegarInit() {

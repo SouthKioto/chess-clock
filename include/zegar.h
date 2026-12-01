@@ -1,5 +1,5 @@
-#ifndef TIMER_H
-#define TIMER_H
+#ifndef ZEGAR_H
+#define ZEGAR_H
 #include <stdint.h>
 
 void zegarInit();
