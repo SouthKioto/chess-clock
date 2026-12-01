@@ -65,11 +65,13 @@ int main(void) {
       czasAktualizuj();
 
       if (czasKoniec()) {
+        zegarPauza();
         buzzlerWlacz(500);
         _delay_ms(400);
         buzzlerWylacz();
         stanAktualny = USTAWIANIE;
         pokazStan(USTAWIANIE);
+        zdarzenia = 0;
       }
     }
 
@@ -107,6 +109,7 @@ int main(void) {
         break;
       case STOP:
         if (zdarzenia & ZDARZENIE_START) {
+          zegarWznow();
           czasStart();
           stanAktualny = RUCH_GR_1;
         }
@@ -117,6 +120,7 @@ int main(void) {
           czasPrzelacz(GRACZ_2);
         }
         if (zdarzenia & ZDARZENIE_PODDANIE) {
+          zegarPauza();
           pokazPoddanie();
           stanAktualny = USTAWIANIE;
         }
@@ -128,6 +132,7 @@ int main(void) {
           czasPrzelacz(GRACZ_1);
         }
         if (zdarzenia & ZDARZENIE_PODDANIE) {
+          zegarPauza();
           pokazPoddanie();
           stanAktualny = USTAWIANIE;
         }
