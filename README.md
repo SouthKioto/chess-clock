@@ -23,10 +23,10 @@ Zegar szachowy w C na ATmega328P (Arduino Uno). Projekt jest w trakcie budowy.
 
 ### Zadania B:
 
-- [ ] Podłączenie diod i odliczanie czasu na przerwaniu timera
-- [ ] Podłączenie wyświetlacza LCD i wyświetlanie czasu oraz komunikatow
+- [x] Podłączenie diod i odliczanie czasu na przerwaniu timera
+- [x] Podłączenie wyświetlacza LCD i wyświetlanie czasu oraz komunikatow
 - [ ] Pauza i wznowienie
-- [ ] Poddanie partii i koniec czasu
+- [x] Poddanie partii i koniec czasu
 
 ## Struktura projektu
 
