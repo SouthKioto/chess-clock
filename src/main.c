@@ -2,65 +2,155 @@
 #include "buzzler.h"
 #include "czas_gracza.h"
 #include "diody.h"
+#include "lcd.h"
 #include "pin_conf.h"
 #include "przyciski.h"
 #include "zegar.h"
 
 #include <avr/interrupt.h>
+#include <stdio.h>
+#include <string.h>
 #include <util/delay.h>
 
-typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PODDANIE } Stan;
+typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PODDANIE, KONIEC_CZASU } Stan;
 
-static void pokazStan(Stan stan) {
-  CLR_BIT(LED1_PORT, LED1_PIN);
-  CLR_BIT(LED2_PORT, LED2_PIN);
-  CLR_BIT(LED3_PORT, LED3_PIN);
-  CLR_BIT(LED4_PORT, LED4_PIN);
+static Gracze wyznaczZwyciezce() {
+  return (czasAktywny() == GRACZ_1) ? GRACZ_2 : GRACZ_1;
+}
+
+static uint16_t msNaSekundy(int32_t ms) {
+  if (ms <= 0) {
+    return 0;
+  }
+  return (uint16_t)((ms + 999L) / 1000L);
+}
+
+static void pokazLcd(Stan stan) {
+  static char ostatniTekst[36] = "";
+  char tekst[36];
 
   switch (stan) {
   case USTAWIANIE:
-    SET_BIT(LED4_PORT, LED4_PIN);
-    SET_BIT(LED3_PORT, LED3_PIN);
-
+    snprintf(tekst, sizeof(tekst), "USTAW CZAS: %02um\nG1+ G2-  START",
+             (unsigned int)czasPobierzUstawiony());
     break;
+
   case STOP:
-    SET_BIT(LED3_PORT, LED3_PIN);
+    snprintf(tekst, sizeof(tekst), "GOTOWY   %02u:00\nNacisnij START",
+             (unsigned int)czasPobierzUstawiony());
     break;
 
   case RUCH_GR_1:
-    SET_BIT(LED1_PORT, LED1_PIN);
+  case RUCH_GR_2: {
+    uint16_t s1 = msNaSekundy(czasPobierz(GRACZ_1));
+    uint16_t s2 = msNaSekundy(czasPobierz(GRACZ_2));
+    snprintf(tekst, sizeof(tekst), "%cGRACZ 1   %02u:%02u\n%cGRACZ 2   %02u:%02u",
+             (stan == RUCH_GR_1) ? '>' : ' ', (unsigned int)(s1 / 60),
+             (unsigned int)(s1 % 60), (stan == RUCH_GR_2) ? '>' : ' ',
+             (unsigned int)(s2 / 60), (unsigned int)(s2 % 60));
+    break;
+  }
+
+  case PODDANIE: {
+    unsigned int przegrany = (czasAktywny() == GRACZ_1) ? 1U : 2U;
+    unsigned int wygrany = (wyznaczZwyciezce() == GRACZ_1) ? 1U : 2U;
+    snprintf(tekst, sizeof(tekst), "PODDANIE GR.%u\nWYGRAL GRACZ %u",
+             przegrany, wygrany);
+    break;
+  }
+
+  case KONIEC_CZASU: {
+    unsigned int wygrany = (wyznaczZwyciezce() == GRACZ_1) ? 1U : 2U;
+    snprintf(tekst, sizeof(tekst), "KONIEC CZASU!\nWYGRAL GRACZ %u", wygrany);
+    break;
+  }
+  }
+
+  if (strcmp(tekst, ostatniTekst) != 0) {
+    strcpy(ostatniTekst, tekst);
+    LcdWyczysc();
+    LcdPisz(tekst);
+  }
+}
+
+static void pokazStan(Stan stan) {
+  diodyZgasWszystkie();
+
+  switch (stan) {
+  case USTAWIANIE:
+    diodaUstaw(DIODA_PODDANIE, true);
+    diodaUstaw(DIODA_START_PAUZA, true);
+    break;
+
+  case STOP:
+    diodaUstaw(DIODA_START_PAUZA, true);
+    break;
+
+  case RUCH_GR_1:
+    diodaUstaw(DIODA_GRACZ_1, true);
     break;
 
   case RUCH_GR_2:
-    SET_BIT(LED2_PORT, LED2_PIN);
+    diodaUstaw(DIODA_GRACZ_2, true);
     break;
 
   case PODDANIE:
-    SET_BIT(LED4_PORT, LED4_PIN);
+    diodaUstaw(DIODA_PODDANIE, true);
+    break;
+
+  case KONIEC_CZASU:
+    diodaUstaw(DIODA_PODDANIE, true);
+    diodaUstaw((czasAktywny() == GRACZ_1) ? DIODA_GRACZ_1 : DIODA_GRACZ_2, true);
     break;
   }
 }
 
-static void pokazPoddanie(void) {
-  pokazStan(PODDANIE);
-
+static void sygnalPoddanie(void) {
   buzzlerWlacz(800);
   _delay_ms(1000);
   buzzlerWylacz();
   przyciskiPobierzZdarzenia();
 }
 
-int main(void) {
+static void sygnalKoniecCzasu(void) {
+  for (uint8_t i = 0; i < 3; i++) {
+    buzzlerWlacz(500);
+    _delay_ms(250);
+    buzzlerWylacz();
+    _delay_ms(150);
+  }
+  przyciskiPobierzZdarzenia();
+}
 
+static void obsluzPoddanie(Stan *stanAktualny) {
+  czasAktualizuj();
+  zegarPauza();
+  *stanAktualny = PODDANIE;
+  pokazStan(*stanAktualny);
+  pokazLcd(*stanAktualny);
+  sygnalPoddanie();
+}
+
+static void obsluzKoniecCzasu(Stan *stanAktualny) {
+  zegarPauza();
+  *stanAktualny = KONIEC_CZASU;
+  pokazStan(*stanAktualny);
+  pokazLcd(*stanAktualny);
+  sygnalKoniecCzasu();
+}
+
+int main(void) {
   diodyInit();
   przyciskiInit();
   buzzlerInit();
-  sei();
   zegarInit();
+  lcdInit();
+  sei();
 
   Stan stanAktualny = USTAWIANIE;
 
   pokazStan(stanAktualny);
+  pokazLcd(stanAktualny);
   while (1) {
     uint8_t zdarzenia = przyciskiPobierzZdarzenia();
 
@@ -68,11 +158,10 @@ int main(void) {
       czasAktualizuj();
 
       if (czasKoniec()) {
-        buzzlerWlacz(500);
-        _delay_ms(400);
-        buzzlerWylacz();
-        stanAktualny = USTAWIANIE;
-        pokazStan(USTAWIANIE);
+        obsluzKoniecCzasu(&stanAktualny);
+        zdarzenia = 0;
+      } else {
+        pokazLcd(stanAktualny);
       }
     }
 
@@ -107,41 +196,44 @@ int main(void) {
         if (zdarzenia & ZDARZENIE_START) {
           stanAktualny = STOP;
         }
-        pokazStan(USTAWIANIE);
         break;
       case STOP:
         if (zdarzenia & ZDARZENIE_START) {
+          zegarWznow();
           czasStart();
           stanAktualny = RUCH_GR_1;
+        } else if (zdarzenia & ZDARZENIE_PODDANIE) {
+          stanAktualny = USTAWIANIE;
         }
         break;
       case RUCH_GR_1:
-        if (zdarzenia & ZDARZENIE_GRACZ_1) {
+        if (zdarzenia & ZDARZENIE_PODDANIE) {
+          obsluzPoddanie(&stanAktualny);
+        } else if (zdarzenia & ZDARZENIE_GRACZ_1) {
           stanAktualny = RUCH_GR_2;
           czasPrzelacz(GRACZ_2);
-        }
-        if (zdarzenia & ZDARZENIE_PODDANIE) {
-          pokazPoddanie();
-          stanAktualny = USTAWIANIE;
         }
         break;
 
       case RUCH_GR_2:
-        if (zdarzenia & ZDARZENIE_GRACZ_2) {
+        if (zdarzenia & ZDARZENIE_PODDANIE) {
+          obsluzPoddanie(&stanAktualny);
+        } else if (zdarzenia & ZDARZENIE_GRACZ_2) {
           stanAktualny = RUCH_GR_1;
           czasPrzelacz(GRACZ_1);
-        }
-        if (zdarzenia & ZDARZENIE_PODDANIE) {
-          pokazPoddanie();
-          stanAktualny = USTAWIANIE;
         }
         break;
 
       case PODDANIE:
+      case KONIEC_CZASU:
+        if (zdarzenia & ZDARZENIE_START) {
+          stanAktualny = USTAWIANIE;
+        }
         break;
       }
 
       pokazStan(stanAktualny);
+      pokazLcd(stanAktualny);
     }
     _delay_ms(30);
     przyciskiReset();
