@@ -2,17 +2,75 @@
 #include "buzzler.h"
 #include "czas_gracza.h"
 #include "diody.h"
+#include "lcd.h"
 #include "pin_conf.h"
 #include "przyciski.h"
 #include "zegar.h"
 
 #include <avr/interrupt.h>
+#include <stdio.h>
+#include <string.h>
 #include <util/delay.h>
 
 typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PODDANIE, KONIEC_CZASU } Stan;
 
 static Gracze wyznaczZwyciezce() {
   return (czasAktywny() == GRACZ_1) ? GRACZ_2 : GRACZ_1;
+}
+
+static uint16_t msNaSekundy(int32_t ms) {
+  if (ms <= 0) {
+    return 0;
+  }
+  return (uint16_t)((ms + 999L) / 1000L);
+}
+
+static void pokazLcd(Stan stan) {
+  static char ostatniTekst[36] = "";
+  char tekst[36];
+
+  switch (stan) {
+  case USTAWIANIE:
+    snprintf(tekst, sizeof(tekst), "USTAW CZAS: %02um\nG1+ G2-  START",
+             (unsigned int)czasPobierzUstawiony());
+    break;
+
+  case STOP:
+    snprintf(tekst, sizeof(tekst), "GOTOWY   %02u:00\nNacisnij START",
+             (unsigned int)czasPobierzUstawiony());
+    break;
+
+  case RUCH_GR_1:
+  case RUCH_GR_2: {
+    uint16_t s1 = msNaSekundy(czasPobierz(GRACZ_1));
+    uint16_t s2 = msNaSekundy(czasPobierz(GRACZ_2));
+    snprintf(tekst, sizeof(tekst), "%cGRACZ 1   %02u:%02u\n%cGRACZ 2   %02u:%02u",
+             (stan == RUCH_GR_1) ? '>' : ' ', (unsigned int)(s1 / 60),
+             (unsigned int)(s1 % 60), (stan == RUCH_GR_2) ? '>' : ' ',
+             (unsigned int)(s2 / 60), (unsigned int)(s2 % 60));
+    break;
+  }
+
+  case PODDANIE: {
+    unsigned int przegrany = (czasAktywny() == GRACZ_1) ? 1U : 2U;
+    unsigned int wygrany = (wyznaczZwyciezce() == GRACZ_1) ? 1U : 2U;
+    snprintf(tekst, sizeof(tekst), "PODDANIE GR.%u\nWYGRAL GRACZ %u",
+             przegrany, wygrany);
+    break;
+  }
+
+  case KONIEC_CZASU: {
+    unsigned int wygrany = (wyznaczZwyciezce() == GRACZ_1) ? 1U : 2U;
+    snprintf(tekst, sizeof(tekst), "KONIEC CZASU!\nWYGRAL GRACZ %u", wygrany);
+    break;
+  }
+  }
+
+  if (strcmp(tekst, ostatniTekst) != 0) {
+    strcpy(ostatniTekst, tekst);
+    LcdWyczysc();
+    LcdPisz(tekst);
+  }
 }
 
 static void pokazStan(Stan stan) {
@@ -69,16 +127,16 @@ static void obsluzPoddanie(Stan *stanAktualny) {
   zegarPauza();
   *stanAktualny = PODDANIE;
   pokazStan(*stanAktualny);
+  pokazLcd(*stanAktualny);
   sygnalPoddanie();
-  wyznaczZwyciezce();
 }
 
 static void obsluzKoniecCzasu(Stan *stanAktualny) {
   zegarPauza();
   *stanAktualny = KONIEC_CZASU;
   pokazStan(*stanAktualny);
+  pokazLcd(*stanAktualny);
   sygnalKoniecCzasu();
-  wyznaczZwyciezce();
 }
 
 int main(void) {
@@ -86,11 +144,13 @@ int main(void) {
   przyciskiInit();
   buzzlerInit();
   zegarInit();
+  lcdInit();
   sei();
 
   Stan stanAktualny = USTAWIANIE;
 
   pokazStan(stanAktualny);
+  pokazLcd(stanAktualny);
   while (1) {
     uint8_t zdarzenia = przyciskiPobierzZdarzenia();
 
@@ -100,6 +160,8 @@ int main(void) {
       if (czasKoniec()) {
         obsluzKoniecCzasu(&stanAktualny);
         zdarzenia = 0;
+      } else {
+        pokazLcd(stanAktualny);
       }
     }
 
@@ -171,6 +233,7 @@ int main(void) {
       }
 
       pokazStan(stanAktualny);
+      pokazLcd(stanAktualny);
     }
     _delay_ms(30);
     przyciskiReset();
