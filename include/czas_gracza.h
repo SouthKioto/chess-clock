@@ -40,6 +40,16 @@ void czasStart(void);
 void czasPrzelacz(Gracze gracz);
 
 /**
+ * @brief Pauzuje odliczanie czasu aktywnego gracza.
+ */
+void czasPauza(void);
+
+/**
+ * @brief Wznawia odliczanie czasu od momentu zapauzowania.
+ */
+void czasWznow(void);
+
+/**
  * @brief Zwraca gracza, ktory ma teraz ruch.
  * @return GRACZ_1 albo GRACZ_2 (jak skonczy sie czas, to ten przegral)
  */
