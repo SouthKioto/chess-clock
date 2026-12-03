@@ -48,6 +48,16 @@ void czasPrzelacz(Gracze gracz) {
   aktywny = gracz;
 }
 
+void czasPauza(void) {
+  czasAktualizuj();
+  zegarPauza();
+}
+
+void czasWznow(void) {
+  zegarWznow();
+  ostatniOdczyt = zegarMs();
+}
+
 Gracze czasAktywny(void) { return aktywny; }
 
 int32_t czasPobierz(Gracze gracz) { return (int32_t)pozostalo[gracz]; }
