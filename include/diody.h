@@ -1,6 +1,15 @@
 #ifndef DIODY_H
 #define DIODY_H
 
-void diodyInit(void);
+typedef enum {
+  DIODA_GRACZ_1,
+  DIODA_GRACZ_2,
+  DIODA_START_PAUZA,
+  DIODA_PODDANIE
+} Dioda;
+
+void diodyInit();
+void diodyZgasWszystkie();
+void diodaUstaw(Dioda dioda, char wlacz);
 
 #endif // !DIODY_H

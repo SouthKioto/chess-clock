@@ -5,16 +5,20 @@
 #include <util/atomic.h>
 #include <util/delay.h>
 
-volatile int32_t czas_teraz = 0;
-volatile char czas_pauza = 0;
+static volatile char czas_pauza = 1;
+static volatile int32_t czas_teraz = 0;
 
 void zegarInit() {
   // ATmega328
   TCCR0A = BIT(WGM01);
   OCR0A = 249;
-  TCCR0B = BIT(CS01) | BIT(CS00);
+  TCNT0 = 0;
+  TCCR0B = 0;
+  TIFR0 = BIT(OCF0A);
   TIMSK0 = BIT(OCIE0A);
-  czas_pauza = 0;
+
+  ATOMIC_BLOCK(ATOMIC_RESTORESTATE) { czas_teraz = 0; }
+  czas_pauza = 1;
 }
 
 void zegarPauza() {
