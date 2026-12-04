@@ -6,16 +6,6 @@
 #include <util/atomic.h>
 #include <util/delay.h>
 
-#define LCD_DDR   KIERUNEK_SZYNA_C
-#define LCD_PORT  STAN_PORT_C
-
-#define LCD_RS    PC0  // A0
-#define LCD_E     PC1  // A1
-#define LCD_D4    PC2  // A2
-#define LCD_D5    PC3  // A3
-#define LCD_D6    PC4  // A4
-#define LCD_D7    PC5  // A5
-
 #define LCD_DATA_MASK (BIT(LCD_D4) | BIT(LCD_D5) | BIT(LCD_D6) | BIT(LCD_D7))
 #define LCD_ALL_MASK  (BIT(LCD_RS) | BIT(LCD_E) | LCD_DATA_MASK)
 
