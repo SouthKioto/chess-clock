@@ -12,7 +12,7 @@
 #include <string.h>
 #include <util/delay.h>
 
-typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PODDANIE, KONIEC_CZASU } Stan;
+typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PAUZA, PODDANIE, KONIEC_CZASU } Stan;
 
 static Gracze wyznaczZwyciezce() {
   return (czasAktywny() == GRACZ_1) ? GRACZ_2 : GRACZ_1;
@@ -47,6 +47,16 @@ static void pokazLcd(Stan stan) {
     snprintf(tekst, sizeof(tekst), "%cGRACZ 1   %02u:%02u\n%cGRACZ 2   %02u:%02u",
              (stan == RUCH_GR_1) ? '>' : ' ', (unsigned int)(s1 / 60),
              (unsigned int)(s1 % 60), (stan == RUCH_GR_2) ? '>' : ' ',
+             (unsigned int)(s2 / 60), (unsigned int)(s2 % 60));
+    break;
+  }
+
+  case PAUZA: {
+    uint16_t s1 = msNaSekundy(czasPobierz(GRACZ_1));
+    uint16_t s2 = msNaSekundy(czasPobierz(GRACZ_2));
+    unsigned int aktywnyGracz = (czasAktywny() == GRACZ_1) ? 1U : 2U;
+    snprintf(tekst, sizeof(tekst), "PAUZA   GRACZ %u\n1:%02u:%02u  2:%02u:%02u",
+             aktywnyGracz, (unsigned int)(s1 / 60), (unsigned int)(s1 % 60),
              (unsigned int)(s2 / 60), (unsigned int)(s2 % 60));
     break;
   }
@@ -94,6 +104,11 @@ static void pokazStan(Stan stan) {
     diodaUstaw(DIODA_GRACZ_2, true);
     break;
 
+  case PAUZA:
+    diodaUstaw(DIODA_START_PAUZA, true);
+    diodaUstaw((czasAktywny() == GRACZ_1) ? DIODA_GRACZ_1 : DIODA_GRACZ_2, true);
+    break;
+
   case PODDANIE:
     diodaUstaw(DIODA_PODDANIE, true);
     break;
@@ -123,8 +138,9 @@ static void sygnalKoniecCzasu(void) {
 }
 
 static void obsluzPoddanie(Stan *stanAktualny) {
-  czasAktualizuj();
-  zegarPauza();
+  if (!zegarCzyPauza()) {
+    czasPauza();
+  }
   *stanAktualny = PODDANIE;
   pokazStan(*stanAktualny);
   pokazLcd(*stanAktualny);
@@ -209,6 +225,9 @@ int main(void) {
       case RUCH_GR_1:
         if (zdarzenia & ZDARZENIE_PODDANIE) {
           obsluzPoddanie(&stanAktualny);
+        } else if (zdarzenia & ZDARZENIE_START) {
+          czasPauza();
+          stanAktualny = PAUZA;
         } else if (zdarzenia & ZDARZENIE_GRACZ_1) {
           stanAktualny = RUCH_GR_2;
           czasPrzelacz(GRACZ_2);
@@ -218,9 +237,21 @@ int main(void) {
       case RUCH_GR_2:
         if (zdarzenia & ZDARZENIE_PODDANIE) {
           obsluzPoddanie(&stanAktualny);
+        } else if (zdarzenia & ZDARZENIE_START) {
+          czasPauza();
+          stanAktualny = PAUZA;
         } else if (zdarzenia & ZDARZENIE_GRACZ_2) {
           stanAktualny = RUCH_GR_1;
           czasPrzelacz(GRACZ_1);
+        }
+        break;
+
+      case PAUZA:
+        if (zdarzenia & ZDARZENIE_PODDANIE) {
+          obsluzPoddanie(&stanAktualny);
+        } else if (zdarzenia & ZDARZENIE_START) {
+          czasWznow();
+          stanAktualny = (czasAktywny() == GRACZ_1) ? RUCH_GR_1 : RUCH_GR_2;
         }
         break;
 
