@@ -1,13 +1,13 @@
-#include "pin_conf.h"
-#include "bitops.h"
 #include "lcd.h"
+#include "bitops.h"
+#include "pin_conf.h"
 
 #include <stdint.h>
 #include <util/atomic.h>
 #include <util/delay.h>
 
 #define LCD_DATA_MASK (BIT(LCD_D4) | BIT(LCD_D5) | BIT(LCD_D6) | BIT(LCD_D7))
-#define LCD_ALL_MASK  (BIT(LCD_RS) | BIT(LCD_E) | LCD_DATA_MASK)
+#define LCD_ALL_MASK (BIT(LCD_RS) | BIT(LCD_E) | LCD_DATA_MASK)
 
 static void lcdWyslijPolbajt(uint8_t polbajt, uint8_t rs) {
   ATOMIC_BLOCK(ATOMIC_RESTORESTATE) {
@@ -19,10 +19,14 @@ static void lcdWyslijPolbajt(uint8_t polbajt, uint8_t rs) {
 
     CLR_MASK(LCD_PORT, LCD_DATA_MASK);
 
-    if (IS_SET(polbajt, 0)) SET_BIT(LCD_PORT, LCD_D4);
-    if (IS_SET(polbajt, 1)) SET_BIT(LCD_PORT, LCD_D5);
-    if (IS_SET(polbajt, 2)) SET_BIT(LCD_PORT, LCD_D6);
-    if (IS_SET(polbajt, 3)) SET_BIT(LCD_PORT, LCD_D7);
+    if (IS_SET(polbajt, 0))
+      SET_BIT(LCD_PORT, LCD_D4);
+    if (IS_SET(polbajt, 1))
+      SET_BIT(LCD_PORT, LCD_D5);
+    if (IS_SET(polbajt, 2))
+      SET_BIT(LCD_PORT, LCD_D6);
+    if (IS_SET(polbajt, 3))
+      SET_BIT(LCD_PORT, LCD_D7);
 
     SET_BIT(LCD_PORT, LCD_E);
     _delay_us(1);
