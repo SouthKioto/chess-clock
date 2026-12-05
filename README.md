@@ -10,6 +10,10 @@ Zegar szachowy w C na ATmega328P (Arduino Uno). Projekt jest w trakcie budowy.
 - [x] Test sprzętu: miganie diodą LED na PD2 (D2)
 - [x] utworzenie schematow blokowych
 
+### TODO
+
+- wprowadzic wybieranie defaultowych czasow z listy i ich ustawienie
+
 ### Zadania A:
 
 - [x] Podłączenie przycisków i obsługa przerwan
