@@ -12,7 +12,17 @@
 #include <string.h>
 #include <util/delay.h>
 
-typedef enum { USTAWIANIE, STOP, RUCH_GR_1, RUCH_GR_2, PAUZA, PODDANIE, KONIEC_CZASU } Stan;
+typedef enum {
+  USTAWIANIE,
+  STOP,
+  RUCH_GR_1,
+  RUCH_GR_2,
+  PAUZA,
+  PODDANIE,
+  KONIEC_CZASU
+} Stan;
+
+CzasPredefiniowany czas = MIN_5;
 
 static Gracze wyznaczZwyciezce() {
   return (czasAktywny() == GRACZ_1) ? GRACZ_2 : GRACZ_1;
@@ -44,7 +54,8 @@ static void pokazLcd(Stan stan) {
   case RUCH_GR_2: {
     uint16_t s1 = msNaSekundy(czasPobierz(GRACZ_1));
     uint16_t s2 = msNaSekundy(czasPobierz(GRACZ_2));
-    snprintf(tekst, sizeof(tekst), "%cGRACZ 1   %02u:%02u\n%cGRACZ 2   %02u:%02u",
+    snprintf(tekst, sizeof(tekst),
+             "%cGRACZ 1   %02u:%02u\n%cGRACZ 2   %02u:%02u",
              (stan == RUCH_GR_1) ? '>' : ' ', (unsigned int)(s1 / 60),
              (unsigned int)(s1 % 60), (stan == RUCH_GR_2) ? '>' : ' ',
              (unsigned int)(s2 / 60), (unsigned int)(s2 % 60));
@@ -64,8 +75,8 @@ static void pokazLcd(Stan stan) {
   case PODDANIE: {
     unsigned int przegrany = (czasAktywny() == GRACZ_1) ? 1U : 2U;
     unsigned int wygrany = (wyznaczZwyciezce() == GRACZ_1) ? 1U : 2U;
-    snprintf(tekst, sizeof(tekst), "PODDANIE GR.%u\nWYGRAL GRACZ %u",
-             przegrany, wygrany);
+    snprintf(tekst, sizeof(tekst), "PODDANIE GR.%u\nWYGRAL GRACZ %u", przegrany,
+             wygrany);
     break;
   }
 
@@ -106,7 +117,8 @@ static void pokazStan(Stan stan) {
 
   case PAUZA:
     diodaUstaw(DIODA_START_PAUZA, true);
-    diodaUstaw((czasAktywny() == GRACZ_1) ? DIODA_GRACZ_1 : DIODA_GRACZ_2, true);
+    diodaUstaw((czasAktywny() == GRACZ_1) ? DIODA_GRACZ_1 : DIODA_GRACZ_2,
+               true);
     break;
 
   case PODDANIE:
@@ -115,7 +127,8 @@ static void pokazStan(Stan stan) {
 
   case KONIEC_CZASU:
     diodaUstaw(DIODA_PODDANIE, true);
-    diodaUstaw((czasAktywny() == GRACZ_1) ? DIODA_GRACZ_1 : DIODA_GRACZ_2, true);
+    diodaUstaw((czasAktywny() == GRACZ_1) ? DIODA_GRACZ_1 : DIODA_GRACZ_2,
+               true);
     break;
   }
 }
@@ -187,6 +200,25 @@ int main(void) {
         // buttony:
         // przycisk1 = dodawanie czasu
         // przycisk2 = odejmowanie czasu
+        // przycisk3 = ustawianie predefiniowanego czasu
+        if (zdarzenia & ZDARZENIE_PODDANIE) {
+          czas = (CzasPredefiniowany)((czas + 1) % COUNT);
+
+          switch (czas) {
+          case MIN_1:
+            czasUstaw(1);
+            break;
+
+          case MIN_5:
+            czasUstaw(5);
+            break;
+
+          case MIN_10:
+            czasUstaw(10);
+            break;
+          }
+        }
+
         if (zdarzenia & ZDARZENIE_GRACZ_1) {
           if (czasUstaw(czasPobierzUstawiony() + 1)) {
             buzzlerWlacz(100);
@@ -209,6 +241,7 @@ int main(void) {
             buzzlerWylacz();
           }
         }
+
         if (zdarzenia & ZDARZENIE_START) {
           stanAktualny = STOP;
         }

@@ -12,6 +12,7 @@
 #include <stdint.h>
 
 typedef enum { GRACZ_1, GRACZ_2 } Gracze;
+typedef enum { MIN_1 = 0, MIN_5, MIN_10, COUNT } CzasPredefiniowany;
 
 /**
  * @brief Ustawia czas partii.
