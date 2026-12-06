@@ -4,15 +4,7 @@ Zegar szachowy w C na ATmega328P (Arduino Uno). Projekt jest w trakcie budowy.
 
 ![Schemat układu](img/uklad.png)
 
-## Status
-
-- [x] Konfiguracja pinów (`pin_conf.h`) i własne makra bitowe (`bitops.h`)
-- [x] Test sprzętu: miganie diodą LED na PD2 (D2)
-- [x] utworzenie schematow blokowych
-
-### TODO
-
-- wprowadzic wybieranie defaultowych czasow z listy i ich ustawienie
+## Zadania
 
 ### Zadania A:
 
@@ -20,6 +12,7 @@ Zegar szachowy w C na ATmega328P (Arduino Uno). Projekt jest w trakcie budowy.
 - [x] Podłączenie buzzlera
 - [x] Ustawienie czasu przed partią
 - [x] Przełączanie czasu miedzy graczami
+- [x] Wprowadzic wybieranie defaultowych czasow z listy i ich ustawienie
 
 ### Zadania B:
 

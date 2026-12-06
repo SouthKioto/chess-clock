@@ -200,6 +200,7 @@ int main(void) {
         // buttony:
         // przycisk1 = dodawanie czasu
         // przycisk2 = odejmowanie czasu
+        // przycisk3 = ustawianie predefiniowanego czasu
         if (zdarzenia & ZDARZENIE_PODDANIE) {
           czas = (CzasPredefiniowany)((czas + 1) % COUNT);
 
