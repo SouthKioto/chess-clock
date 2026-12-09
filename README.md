@@ -26,12 +26,26 @@ Zegar szachowy w C na ATmega328P (Arduino Uno). Projekt jest w trakcie budowy.
 ```
 .
 ├── img/
-│   └── uklad.png      # schemat połączeń
+│   ├── ZadaniaChessClock.png      # rozpiska tasków
+│   ├── UML_chess_clock.drawio.png # schemat UML działania zegara
+│   ├── diagram_modulow.png        # diagram modułów
+│   └── uklad.png                  # schemat połączeń
 ├── include/
 │   ├── bitops.h       # makra do operacji na bitach
-│   ├── gpio.h         # obsługa portów GPIO
+│   ├── buzzler.h      # obsługa brzęczyka
+│   ├── czas_gracza.h  # czas graczy
+│   ├── diody.h        # obsługa diod
+│   ├── lcd.h          # obsługa ekranu LCD 16x2
+│   ├── przyciski.h    # obsługa przycisków
+│   ├── zegar.h        # zegar
 │   └── pin_conf.h     # konfiguracja pinów i F_CPU
 ├── src/
+│   ├── zegar.c        # zegar
+│   ├── diody.c        # kod od obsługi diod
+│   ├── lcd.c          # kod od obsługi ekranu LCD 16x2
+│   ├── przyciski.c    # kod od obsługi przycisków
+│   ├── buzzler.h      # kod od obsługi brzęczyka
+│   ├── czas_gracza.c  # logika czasu graczy
 │   └── main.c         # punkt wejścia programu
 └── README.md
 ```
