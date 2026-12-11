@@ -36,8 +36,8 @@ static uint16_t msNaSekundy(int32_t ms) {
 }
 
 static void pokazLcd(Stan stan) {
-  static char ostatniTekst[36] = "";
-  char tekst[36];
+  static char ostatniTekst[40] = "";
+  char tekst[40];
 
   switch (stan) {
   case USTAWIANIE:
@@ -216,6 +216,8 @@ int main(void) {
           case MIN_10:
             czasUstaw(10);
             break;
+          case COUNT:
+              break;
           }
         }
 
