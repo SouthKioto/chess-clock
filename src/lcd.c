@@ -19,21 +19,19 @@ static void lcdWyslijPolbajt(uint8_t polbajt, uint8_t rs) {
 
     CLR_MASK(LCD_PORT, LCD_DATA_MASK);
 
-    if (IS_SET(polbajt, 0))
-      SET_BIT(LCD_PORT, LCD_D4);
-    if (IS_SET(polbajt, 1))
-      SET_BIT(LCD_PORT, LCD_D5);
-    if (IS_SET(polbajt, 2))
-      SET_BIT(LCD_PORT, LCD_D6);
-    if (IS_SET(polbajt, 3))
-      SET_BIT(LCD_PORT, LCD_D7);
+    if (IS_SET(polbajt, 0)) SET_BIT(LCD_PORT, LCD_D4);
+    if (IS_SET(polbajt, 1)) SET_BIT(LCD_PORT, LCD_D5);
+    if (IS_SET(polbajt, 2)) SET_BIT(LCD_PORT, LCD_D6);
+    if (IS_SET(polbajt, 3)) SET_BIT(LCD_PORT, LCD_D7);
 
-    SET_BIT(LCD_PORT, LCD_E);
     _delay_us(1);
+    SET_BIT(LCD_PORT, LCD_E);
+    _delay_us(5);
     CLR_BIT(LCD_PORT, LCD_E);
+    _delay_us(1);
   }
 
-  _delay_us(50);
+  _delay_us(100);
 }
 
 static void lcdWyslijBajt(uint8_t bajt, uint8_t rs) {
@@ -51,27 +49,28 @@ void lcdInit(void) {
     CLR_MASK(LCD_PORT, LCD_ALL_MASK);
   }
 
-  _delay_ms(50);
+  _delay_ms(100);
 
   // Sekwencja startowa HD44780 dla trybu 4-bitowego
   lcdWyslijPolbajt(0x03, 0);
   _delay_ms(5);
   lcdWyslijPolbajt(0x03, 0);
-  _delay_us(150);
+  _delay_ms(1);
   lcdWyslijPolbajt(0x03, 0);
-  _delay_us(150);
+  _delay_ms(1);
   lcdWyslijPolbajt(0x02, 0); // tryb 4-bit
-  _delay_us(150);
+  _delay_ms(1);
 
   lcdKomenda(0x28); // 4-bit, 2 linie, matryca 5x8
-  lcdKomenda(0x0C); // Ekran ON, kursor OFF
-  lcdKomenda(0x06); // Przesuwanie kursora w prawo
+  lcdKomenda(0x08); // Ekran OFF na czas czyszczenia
   LcdWyczysc();
+  lcdKomenda(0x06); // Przesuwanie kursora w prawo
+  lcdKomenda(0x0C); // Ekran ON, kursor OFF
 }
 
 void LcdWyczysc(void) {
   lcdKomenda(0x01);
-  _delay_ms(2);
+  _delay_ms(5);
 }
 
 void LcdPisz(char *tekst) {
