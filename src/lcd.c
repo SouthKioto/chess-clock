@@ -38,7 +38,7 @@ static void lcdWyslijPolbajt(uint8_t polbajt, uint8_t rs) {
 
 static void lcdWyslijBajt(uint8_t bajt, uint8_t rs) {
   lcdWyslijPolbajt(bajt >> 4, rs);
-  lcdWyslijPolbajt(bajt & 0x0F, rs);
+  lcdWyslijPolbajt(bajt & 0b00001111, rs);
 }
 
 static void lcdKomenda(uint8_t cmd) { lcdWyslijBajt(cmd, 0); }
@@ -54,23 +54,23 @@ void lcdInit(void) {
   _delay_ms(50);
 
   // Sekwencja startowa HD44780 dla trybu 4-bitowego
-  lcdWyslijPolbajt(0x03, 0);
+  lcdWyslijPolbajt(0b0011, 0);
   _delay_ms(5);
-  lcdWyslijPolbajt(0x03, 0);
+  lcdWyslijPolbajt(0b0011, 0);
   _delay_us(150);
-  lcdWyslijPolbajt(0x03, 0);
+  lcdWyslijPolbajt(0b0011, 0);
   _delay_us(150);
-  lcdWyslijPolbajt(0x02, 0); // tryb 4-bit
+  lcdWyslijPolbajt(0b0010, 0); // tryb 4-bit
   _delay_us(150);
 
-  lcdKomenda(0x28); // 4-bit, 2 linie, matryca 5x8
-  lcdKomenda(0x0C); // Ekran ON, kursor OFF
-  lcdKomenda(0x06); // Przesuwanie kursora w prawo
+  lcdKomenda(0b00101000); // 4-bit, 2 linie, matryca 5x8
+  lcdKomenda(0b00001100); // Ekran ON, kursor OFF
+  lcdKomenda(0b00000110); // Przesuwanie kursora w prawo
   LcdWyczysc();
 }
 
 void LcdWyczysc(void) {
-  lcdKomenda(0x01);
+  lcdKomenda(0b00000001);
   _delay_ms(2);
 }
 
@@ -81,7 +81,7 @@ void LcdPisz(char *tekst) {
 
   while (*tekst) {
     if (*tekst == '\n') {
-      lcdKomenda(0xC0);
+      lcdKomenda(0b11000000);
     } else {
       lcdZnak(*tekst);
     }
